@@ -30,56 +30,32 @@ Adapted: JS-generated faint columns using digits 0-9, + - × ÷ =, and small wor
   function buildDigitRain() {
     if (!rainEl) return;
     rainEl.innerHTML = "";
-    // Keep skincare floating digits constant across every business option.
-    const isSkincare = true;
-    const count = isSkincare ? 70 : (window.innerWidth < 720 ? 22 : 38);
+    // Fixed, evenly spaced edge columns strictly in the outer left & right margins.
+    const leftTokens = ["7", "+", "4", "−", "2", "×", "9", "="];
+    const rightTokens = ["3", "÷", "8", "+", "5", "−", "6", "1"];
+    const rows = [6, 18, 30, 42, 54, 66, 78, 90];
 
-    // Deterministic pseudo-random helper so numbers scatter organically across the whole screen.
-    let seed = isSkincare ? 1337 : 42;
-    function rand() {
-      seed = (seed * 1664525 + 1013904223) % 4294967296;
-      return seed / 4294967296;
-    }
-
-    for (let i = 0; i < count; i++) {
+    function addEdgeSymbol(token, side, rowIdx, topPct) {
       const el = document.createElement("span");
       el.className = "ui-digit-item";
-
-      if (isSkincare) {
-        // Digits 0-9 and + - × ÷ = only, 22px-44px monospace bold, extra focus on empty sides.
-        el.textContent = TOKENS[Math.floor(rand() * TOKENS.length)];
-        let leftPct;
-        if (i % 3 === 0) {
-          leftPct = 1 + rand() * 14; // left empty margin
-        } else if (i % 3 === 1) {
-          leftPct = 85 + rand() * 13; // right empty margin
-        } else {
-          leftPct = 14 + rand() * 72; // across middle/top/bottom
-        }
-        const sizePx = Math.round(22 + rand() * 22); // 22px to 44px
-        const dur = 20 + rand() * 22;
-        const delay = -rand() * dur;
-        el.style.left = `${leftPct.toFixed(1)}%`;
-        el.style.top = REDUCE_MOTION ? `${(rand() * 92).toFixed(1)}%` : "-8%";
-        el.style.fontSize = `${sizePx}px`;
-        el.style.animationDuration = `${dur.toFixed(1)}s`;
-        el.style.animationDelay = `${delay.toFixed(1)}s`;
+      el.textContent = token;
+      // Place strictly outside the centered 1200px content area.
+      if (side === "left") {
+        el.style.left = rowIdx % 2 === 0 ? "1.6%" : "4.2%";
       } else {
-        const isSum = i % 6 === 0;
-        el.textContent = isSum ? SUMS[(i / 6) % SUMS.length] : TOKENS[(i * 7 + 3) % TOKENS.length];
-        const leftPct = (i * 29.3 + (i % 5) * 7) % 94 + 2;
-        const topStart = (i * 19.7) % 90;
-        const sizeRem = isSum ? 0.95 : 0.9 + (i % 4) * 0.25;
-        const dur = 18 + ((i * 4.3) % 18);
-        const delay = -((i * 3.1) % dur);
-        el.style.left = `${leftPct.toFixed(1)}%`;
-        el.style.top = REDUCE_MOTION ? `${topStart.toFixed(1)}%` : "-10%";
-        el.style.fontSize = `${sizeRem.toFixed(2)}rem`;
-        el.style.animationDuration = `${dur.toFixed(1)}s`;
-        el.style.animationDelay = `${delay.toFixed(1)}s`;
+        el.style.right = rowIdx % 2 === 0 ? "1.6%" : "4.2%";
+        el.style.left = "auto";
       }
+      el.style.top = `${topPct}%`;
+      el.style.fontSize = rowIdx % 2 === 0 ? "22px" : "18px";
+      el.style.animationDelay = `${(rowIdx * 0.7).toFixed(1)}s`;
       rainEl.appendChild(el);
     }
+
+    rows.forEach((topPct, i) => {
+      addEdgeSymbol(leftTokens[i % leftTokens.length], "left", i, topPct);
+      addEdgeSymbol(rightTokens[i % rightTokens.length], "right", i, topPct);
+    });
   }
 
   // --- 2. Smooth 32px pointer follower icon (desktop/fine pointer only, disabled on reduce motion) ---
@@ -144,7 +120,7 @@ Adapted: JS-generated faint columns using digits 0-9, + - × ÷ =, and small wor
     const ready = missing.length === 0;
     searchBtn.disabled = !ready;
     searchHint.textContent = ready
-      ? "Ready! Click SEARCH to validate, decompose, and summarize."
+      ? "Ready! Click Explain change to validate, decompose, and summarize."
       : `Missing: ${missing.join(", ")}.`;
   }
 

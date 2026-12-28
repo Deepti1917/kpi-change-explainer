@@ -46,7 +46,7 @@
     if (toastFill) toastFill.style.width = `${clamped}%`;
     if (toastPct) toastPct.textContent = `${Math.round(clamped)}%...`;
     if (searchLabel) {
-      searchLabel.textContent = clamped > 0 && clamped < 100 ? `${Math.round(clamped)}%` : "SEARCH";
+      searchLabel.textContent = clamped > 0 && clamped < 100 ? `${Math.round(clamped)}%` : "Explain change";
     }
   }
 
@@ -149,7 +149,7 @@
       sub: subText || "Chart and verified summary are ready below.",
       pct: 100,
     });
-    if (searchLabel) searchLabel.textContent = "SEARCH";
+    if (searchLabel) searchLabel.textContent = "Explain change";
   }
 
   function fail(runId, message) {

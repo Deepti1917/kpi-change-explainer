@@ -1,12 +1,17 @@
 """Offline tests for Part 5: narrator payload, number/direction checker, retry, and fallback."""
 
+import json
 from types import SimpleNamespace
 import pandas as pd
 
 from src.decomposer import BridgeResult, Driver
 from src.narrator import (
+    _build_public_facts,
+    _format_result_line,
+    _humanize_segment,
     build_narration_payload,
     generate_narration,
+    generate_simple_narration,
     verify_narration,
 )
 
@@ -32,8 +37,10 @@ def _sample_bridge() -> BridgeResult:
 class _FakeCompletions:
     def __init__(self, replies: list[str]):
         self._replies = list(replies)
+        self.calls: list[dict] = []
 
     def create(self, **kwargs):
+        self.calls.append(kwargs)
         text = self._replies.pop(0)
         return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=text))])
 
@@ -89,28 +96,38 @@ def test_generate_narration_without_api_key_uses_template(monkeypatch):
     assert res.source == "template"
     assert res.verification.passed
     assert "no API key" in res.badge
+    assert res.text.startswith("Why did net revenue go down?\n")
+    assert "How:" in res.text
+    assert "Result: ₹51,65,009 → ₹51,33,033 (-₹31,975, -0.62%)" in res.text
+    assert "Formula: Change % = (October − September) ÷ September × 100" in res.text
+    assert "**" not in res.text
+    assert "|" not in res.text
 
 
 def test_generate_narration_retries_once_then_succeeds():
-    good = (
-        "- Net Revenue fell from ₹51,65,008.56 to ₹51,33,033.25 (-₹31,975.31).\n"
-        "- Volume added ₹15.18 lakh.\n"
-        "- Returns dragged ₹8.35 lakh."
-    )
-    fake = _FakeClient(["Net Revenue fell by ₹999,999.", good])
+    good_json = json.dumps({
+        "question": "Why did net revenue go down?",
+        "how": "We compared September and October. Sales volume helped most, while returns and discount depth pulled it down.",
+    })
+    fake = _FakeClient(['{"question": "Why did revenue fall 99%?", "how": "It dropped by ₹99,999."}', good_json])
     res = generate_narration(_sample_bridge(), client=fake)
     assert res.source == "groq_retry"
     assert res.verification.passed
     assert res.badge.startswith("Verified:")
+    assert fake.chat.completions.calls[0]["temperature"] == 0.2
+    assert fake.chat.completions.calls[0]["response_format"] == {"type": "json_object"}
+    assert res.text.startswith("Why did net revenue go down?\n")
+    assert "Result: ₹51,65,009 → ₹51,33,033 (-₹31,975, -0.62%)" in res.text
 
 
 def test_generate_narration_falls_back_after_two_bad_replies():
-    fake = _FakeClient(["Hallucinated ₹77,777.", "Still wrong ₹88,888."])
+    fake = _FakeClient(["Not valid JSON at all", '{"question": "Why down 10%?", "how": "Fell by 77,777."}'])
     res = generate_narration(_sample_bridge(), client=fake)
     assert res.source == "template"
     assert res.verification.passed
     assert "77,777" not in res.text
-    assert "88,888" not in res.text
+    assert "How:" in res.text
+    assert "Formula: Change % = (October − September) ÷ September × 100" in res.text
 
 
 def test_dynamic_model_discovery_filters_non_chat_and_selects_best():
@@ -122,13 +139,47 @@ def test_dynamic_model_discovery_filters_non_chat_and_selects_best():
         SimpleNamespace(id="sample-retired-200b", active=False, context_window=131072),
         SimpleNamespace(id="sample-preview-120b", active=True, context_window=131072),
     ]
-    good = (
-        "- Net Revenue fell from ₹51,65,008.56 to ₹51,33,033.25 (-₹31,975.31).\n"
-        "- Volume added ₹15.18 lakh.\n"
-        "- Returns dragged ₹8.35 lakh."
-    )
-    fake = _FakeClient([good], models=models)
+    good_json = json.dumps({
+        "question": "Why did net revenue go down?",
+        "how": "We compared September and October. Sales volume helped most, while returns hurt.",
+    })
+    fake = _FakeClient([good_json], models=models)
     res = generate_narration(_sample_bridge(), client=fake)
     assert res.source == "groq"
     assert res.model == "sample-chat-120b"
     assert res.verification.passed
+
+
+def test_formatting_helpers_and_public_facts():
+    assert _humanize_segment("Serums | App") == "Serums on the app"
+    assert _humanize_segment("Foundations | Website") == "Foundations on the website"
+    assert _format_result_line("Net Revenue", 1373932, 1658178, 284246, "₹", False) == (
+        "₹13,73,932 → ₹16,58,178 (+₹2,84,246, +20.69%)"
+    )
+    assert _format_result_line("UPT", 1.8424, 1.9152, 0.0728, "units/order", False) == (
+        "1.842 → 1.915 (+0.073, +3.95%)"
+    )
+
+    facts = _build_public_facts(build_narration_payload(_sample_bridge()))
+    assert "Serums on the app" == facts["best_segment"]
+    assert "Foundations on the app" == facts["worst_segment"]
+    assert facts["period_a"] == "September"
+    assert facts["period_b"] == "October"
+    assert not any(ch.isdigit() for ch in json.dumps(facts))
+
+
+def test_simple_narration_for_upt_uses_three_decimals(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    res = generate_simple_narration(
+        kpi="UPT",
+        period_a="2026-09",
+        period_b="2026-10",
+        value_a=1.8424,
+        value_b=1.9152,
+        unit="units/order",
+        is_pct=False,
+        formula="Units Sold / Orders",
+    )
+    assert res.verification.passed
+    assert "Result: 1.842 → 1.915 (+0.073, +3.95%)" in res.text
+    assert "Formula: Change % = (October − September) ÷ September × 100" in res.text

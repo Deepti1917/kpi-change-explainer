@@ -52,15 +52,33 @@
       const layout = Object.assign({}, baseLayout, {
         autosize: true,
         height: 390,
+        font: Object.assign({}, baseLayout.font, {
+          family: '"DM Sans", system-ui, sans-serif',
+        }),
+        title: typeof baseLayout.title === "string"
+          ? { text: baseLayout.title, font: { family: '"DM Sans", system-ui, sans-serif' } }
+          : Object.assign({}, baseLayout.title, {
+              font: Object.assign({}, baseLayout.title && baseLayout.title.font, {
+                family: '"DM Sans", system-ui, sans-serif',
+              }),
+            }),
         margin: isWaterfall
           ? { t: 54, b: 68, l: 74, r: 36 }
           : { t: 54, b: 56, l: 112, r: 44 },
         xaxis: Object.assign(
           {},
           baseLayout.xaxis,
-          isWaterfall ? { type: "category", automargin: true } : { automargin: true }
+          isWaterfall ? { type: "category", automargin: true } : { automargin: true },
+          {
+            tickfont: { family: '"DM Sans", system-ui, sans-serif' },
+            titlefont: { family: '"DM Sans", system-ui, sans-serif' },
+          }
         ),
-        yaxis: Object.assign({}, baseLayout.yaxis, { automargin: true }),
+        yaxis: Object.assign({}, baseLayout.yaxis, {
+          automargin: true,
+          tickfont: { family: '"DM Sans", system-ui, sans-serif' },
+          titlefont: { family: '"DM Sans", system-ui, sans-serif' },
+        }),
         paper_bgcolor: "rgba(0,0,0,0)",
         plot_bgcolor: "rgba(255,255,255,0.65)",
       });

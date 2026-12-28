@@ -21,7 +21,7 @@ from src.kpi_engine import (
     compute_kpi_summary_table,
     compute_segment_change,
 )
-from src.narrator import generate_narration
+from src.narrator import generate_narration, generate_simple_narration
 
 
 app = Flask(__name__)
@@ -196,6 +196,7 @@ def api_analyze():
     session["last_summary_df"] = summary_df
     session["last_bridge"] = bridge
     session["last_chart_kpi"] = chart_kpi
+    session["last_segments"] = segment_rows
 
     try:
         sql_query = read_named_query("scenario_vertical_mom")
@@ -244,17 +245,45 @@ def api_narrate():
         )
 
     row = summary_df[summary_df["KPI"] == chart_kpi].iloc[0]
+    meta = KPI_REGISTRY[chart_kpi]
     pa, pb = session["period_a"], session["period_b"]
-    chg = row["Change (% / pp)"]
-    if pd.notna(chg):
-        direction = "went up" if chg > 0 else "went down" if chg < 0 else "stayed flat"
-        headline = f"- Overall story: {chart_kpi} {direction} by {abs(chg):.2f} {row['Unit']} from {pa} ({row['Period A']}) to {pb} ({row['Period B']})."
-    else:
-        headline = f"- Overall story: {chart_kpi} moved from {row['Period A']} ({pa}) to {row['Period B']} ({pb})."
+    val_a = row["Period A"]
+    val_b = row["Period B"]
+    if pd.notna(val_a) and pd.notna(val_b):
+        segs = session.get("last_segments") or []
+        best_seg = None
+        worst_seg = None
+        if segs and "Change" in segs[0]:
+            sorted_segs = sorted(segs, key=lambda s: float(s.get("Change") or 0.0), reverse=True)
+            best_seg = str(sorted_segs[0].get("Segment") or "") or None
+            worst_seg = str(sorted_segs[-1].get("Segment") or "") or None
+        res = generate_simple_narration(
+            kpi=chart_kpi,
+            period_a=pa,
+            period_b=pb,
+            value_a=float(val_a),
+            value_b=float(val_b),
+            unit=meta.unit,
+            is_pct=meta.is_pct,
+            formula=meta.formula,
+            best_segment=best_seg,
+            worst_segment=worst_seg,
+        )
+        return jsonify(
+            {
+                "ok": True,
+                "text": res.text,
+                "badge": res.badge,
+                "source": res.source,
+                "passed": res.verification.passed,
+            }
+        )
+
     text = (
-        f"{headline}\n"
-        f"- Where to look: The chart on the left shows which segments improved and which slipped during this period.\n"
-        f"- How it is measured: {row['Formula']}."
+        f"Question: Why did {chart_kpi.lower()} change?\n"
+        f"How: We compared {pa} and {pb} using the available data.\n"
+        f"Result: {val_a} → {val_b}\n"
+        f"Formula: {meta.formula}"
     )
     return jsonify(
         {
