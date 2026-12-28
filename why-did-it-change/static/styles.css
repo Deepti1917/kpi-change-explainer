@@ -1,0 +1,817 @@
+/* Visual design overhaul: 1200px layout, 48px title, 28px card titles, 16px+ body,
+ * vibrant blurred palette gradients, translucent cards, dashed upload zones,
+ * scattered faint numbers, and hidden results until SEARCH runs.
+ *
+ * From Uiverse.io by whoisyourdeadie - https://uiverse.io/whoisyourdeadie/foolish-rabbit-13
+ * MIT License, Copyright (c) whoisyourdeadie (daria)
+ * Adapted: scattered faint calculator digits & small working sums (no Japanese/letters).
+ */
+
+/* Constant skincare palette background for every theme (only cursor changes per option) */
+:root {
+  --bg-1: #5C78D6;
+  --bg-2: #91A8EE;
+  --bg-3: #B9BD68;
+  --bg-4: #818250;
+  --card-bg: rgba(232, 234, 213, 0.90);
+  --card-border: #91A8EE;
+  --line-subtle: rgba(38, 40, 26, 0.14);
+  --text: #26281A;
+  --muted: #3f422b;
+  --accent: #818250;
+  --accent-soft: #B9BD68;
+  --accent-text: #ffffff;
+  --rain-color: rgba(255, 255, 255, 0.50);
+  --pill-bg: #181a1f;
+  --pill-text: #ffffff;
+  --radius-card: 22px;
+  --radius-pill: 999px;
+}
+
+/* Business themes keep the exact same skincare background; only the cursor changes */
+body[data-theme="d2c"],
+body[data-theme="fashion"],
+body[data-theme="makeup"],
+body[data-theme="skincare"] {
+  --accent: #818250;
+  --accent-soft: #B9BD68;
+  --accent-text: #ffffff;
+  --rain-color: rgba(255, 255, 255, 0.50);
+}
+
+/* Custom 32px SVG cursors on fine-pointer devices only; keep normal cursor on inputs */
+@media (pointer: fine) {
+  body[data-theme="d2c"] {
+    cursor: url("/static/cursors/briefcase.svg") 4 4, auto;
+  }
+  body[data-theme="fashion"] {
+    cursor: url("/static/cursors/tshirt.svg") 4 4, auto;
+  }
+  body[data-theme="makeup"] {
+    cursor: url("/static/cursors/lipstick.svg") 4 4, auto;
+  }
+  body[data-theme="skincare"] {
+    cursor: url("/static/cursors/sunscreen.svg") 4 4, auto;
+  }
+
+  input[type="text"],
+  input[type="file"],
+  textarea {
+    cursor: auto;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  background:
+    radial-gradient(ellipse 70% 52% at 20% 8%, #5C78D6 0%, transparent 70%),
+    radial-gradient(ellipse 68% 48% at 84% 12%, #5C78D6 0%, transparent 68%),
+    radial-gradient(ellipse 80% 50% at 50% 48%, #91A8EE 0%, transparent 72%),
+    radial-gradient(ellipse 65% 48% at 22% 92%, #B9BD68 0%, transparent 70%),
+    radial-gradient(ellipse 70% 50% at 82% 94%, #818250 0%, transparent 72%),
+    linear-gradient(180deg, #5C78D6 0%, #91A8EE 46%, #B9BD68 80%, #818250 100%);
+  background-attachment: fixed;
+  color: #26281A;
+  overflow-x: hidden;
+}
+
+.page-title,
+.page-subtitle,
+.search-hint {
+  color: #ffffff;
+  opacity: 1;
+  text-shadow: 0 2px 10px rgba(38, 40, 26, 0.25);
+}
+
+/* Scattered faint calculator numbers floating behind cards */
+.ui-digit-rain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.ui-digit-item {
+  position: absolute;
+  top: -12%;
+  font-weight: 700;
+  color: var(--rain-color);
+  animation: uiDigitDrift linear infinite;
+  white-space: nowrap;
+}
+
+@keyframes uiDigitDrift {
+  0% {
+    transform: translateY(-8vh);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(118vh);
+    opacity: 0;
+  }
+}
+
+/* Smooth trailing 32px pointer follower icon (off on touch / reduce-motion) */
+.cursor-follower {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.18));
+}
+
+.cursor-follower img {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.cursor-follower.is-visible {
+  opacity: 0.92;
+}
+
+@media (pointer: coarse) {
+  .cursor-follower {
+    display: none !important;
+  }
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  width: min(1200px, 100% - 40px);
+  margin: 0 auto;
+  padding: 36px 0 60px;
+}
+
+.page-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.page-title {
+  margin: 0 0 10px;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.page-subtitle {
+  margin: 0 auto;
+  max-width: 680px;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+/* 2x2 card hub with generous spacing around the central circular SEARCH button */
+.card-hub {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 68px 80px;
+}
+
+.card {
+  position: relative;
+  z-index: 2;
+  background: var(--card-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 30px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 12px 34px rgba(24, 26, 31, 0.08);
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+/* Extra breathing room around the central 130px SEARCH circle & blue halo */
+.card--tl,
+.card--bl {
+  padding-right: 58px;
+}
+
+.card--tr,
+.card--br {
+  padding-left: 58px;
+}
+
+.card__title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+
+.card__desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.48;
+}
+
+.card__meta {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  color: var(--text);
+  opacity: 0.82;
+}
+
+.card__control {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+/* Dashed drop zones for CSV uploads (replacing native file buttons) */
+.upload-stack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.drop-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 112px;
+  padding: 16px 14px;
+  border: 2px dashed rgba(27, 29, 28, 0.25);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.65);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.drop-zone:hover,
+.drop-zone.is-dragover {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
+}
+
+.drop-zone.has-file {
+  border-style: solid;
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.drop-zone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.drop-zone__icon {
+  color: var(--accent);
+}
+
+.drop-zone__title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.drop-zone__hint {
+  font-size: 0.82rem;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+/* KPI pill chips container */
+.kpi-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kpi-placeholder {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+/* Sample data buttons */
+.sample-stack {
+  display: grid;
+  gap: 10px;
+}
+
+/* Centre 130px circular SEARCH button */
+.search-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 12;
+}
+
+.search-circle {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.95);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.45), 0 0 28px color-mix(in srgb, var(--accent) 42%, transparent), 0 12px 30px rgba(24, 26, 31, 0.22);
+  cursor: pointer;
+}
+
+.search-circle:disabled {
+  background: #b5b9be;
+  color: #f3f4f6;
+  cursor: not-allowed;
+  opacity: 0.72;
+  box-shadow: 0 6px 18px rgba(24, 26, 31, 0.12);
+}
+
+.search-hint {
+  margin: 22px 0 30px;
+  text-align: center;
+  font-size: 0.98rem;
+  color: var(--text);
+  opacity: 0.86;
+}
+
+/* Results section: hidden until SEARCH completes, drops down from SEARCH hub */
+.results-section {
+  display: none;
+  opacity: 0;
+  transform-origin: top center;
+}
+
+.results-section.is-ready {
+  display: block;
+  opacity: 1;
+  animation: resultsSectionReveal 0.45s ease-out both;
+}
+
+.results-section.is-ready .result-card--chart {
+  animation: resultCardDropFromHub 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.results-section.is-ready .result-card--ai {
+  animation: resultCardDropFromHub 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.results-section.is-ready .inspect-drawer {
+  animation: resultCardDropFromHub 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+@keyframes resultsSectionReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes resultCardDropFromHub {
+  0% {
+    opacity: 0;
+    transform: translateY(-130px) scale(0.84);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(10px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 24px;
+}
+
+.result-card {
+  min-height: 320px;
+}
+
+.result-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kpi-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.verified-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-subtle);
+  background: #f3f4f6;
+  color: var(--muted);
+}
+
+.verified-badge--ok {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.verified-badge--warn {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.chart-stage,
+.ai-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(27, 29, 28, 0.08);
+  border-radius: 14px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.stage-placeholder {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.96rem;
+  text-align: center;
+}
+
+/* KPI tabs, AI summary list, inspect tables & SQL block */
+.kpi-tab {
+  border: 1px solid var(--line-subtle);
+  background: #ffffff;
+  color: var(--text);
+  border-radius: var(--radius-pill);
+  padding: 6px 13px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.kpi-tab:hover {
+  border-color: var(--accent);
+}
+
+.kpi-tab.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.ai-lines {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 12px;
+  font-size: 1rem;
+  line-height: 1.52;
+  color: var(--text);
+  width: 100%;
+}
+
+.inspect-drawer {
+  margin-top: 24px;
+  background: var(--card-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 18px 24px;
+  box-shadow: 0 8px 24px rgba(24, 26, 31, 0.06);
+}
+
+.inspect-drawer__summary {
+  font-size: 1.02rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.inspect-drawer__content {
+  padding-top: 14px;
+}
+
+.inspect-heading {
+  margin: 16px 0 8px;
+  font-size: 1rem;
+}
+
+.inspect-table-wrap {
+  overflow-x: auto;
+}
+
+.inspect-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.inspect-table th,
+.inspect-table td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.inspect-table th {
+  font-weight: 700;
+  background: rgba(27, 29, 28, 0.04);
+}
+
+.sql-block {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #14161a;
+  color: #e5e7eb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+  overflow-x: auto;
+}
+
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-digit-item {
+    animation: none !important;
+    opacity: 0.18;
+  }
+
+  .cursor-follower {
+    display: none !important;
+  }
+
+  body,
+  .card,
+  .results-section {
+    transition: none !important;
+  }
+}
+
+/* Mobile: stack everything in one column with SEARCH after the cards */
+@media (max-width: 900px) {
+  .card-hub {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .card,
+  .card--tl,
+  .card--tr,
+  .card--bl,
+  .card--br {
+    padding: 24px 22px;
+  }
+
+  .upload-stack {
+    grid-template-columns: 1fr;
+  }
+
+  .search-hub {
+    position: static;
+    transform: none;
+    display: flex;
+    justify-content: center;
+    margin-top: 6px;
+  }
+
+  .results-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================================
+ * SKINCARE THEME — Exact colour & surface specification (zero white/black panels)
+ * ============================================================================ */
+body[data-theme="skincare"] {
+  --sk-bg-top: #5C78D6;
+  --sk-bg-mid: #91A8EE;
+  --sk-bg-olive-light: #B9BD68;
+  --sk-bg-olive: #818250;
+  --sk-card: rgba(232, 234, 213, 0.90);
+  --sk-tint: rgba(214, 219, 241, 0.72);
+  --sk-border: #91A8EE;
+  --sk-ink: #26281A;
+  --accent: #818250;
+  --accent-soft: #B9BD68;
+  --accent-text: #ffffff;
+  --text: #26281A;
+  --muted: #3f422b;
+  --rain-color: rgba(255, 255, 255, 0.5);
+
+  /* Deep full-opacity blurred gradient blobs with NO white or grey wash */
+  background:
+    radial-gradient(ellipse 70% 52% at 20% 8%, #5C78D6 0%, transparent 70%),
+    radial-gradient(ellipse 68% 48% at 84% 12%, #5C78D6 0%, transparent 68%),
+    radial-gradient(ellipse 80% 50% at 50% 48%, #91A8EE 0%, transparent 72%),
+    radial-gradient(ellipse 65% 48% at 22% 92%, #B9BD68 0%, transparent 70%),
+    radial-gradient(ellipse 70% 50% at 82% 94%, #818250 0%, transparent 72%),
+    linear-gradient(180deg, #5C78D6 0%, #91A8EE 46%, #B9BD68 80%, #818250 100%);
+  background-attachment: fixed;
+  color: #26281A;
+}
+
+body[data-theme="skincare"] .page-title,
+body[data-theme="skincare"] .page-subtitle,
+body[data-theme="skincare"] .search-hint {
+  color: #ffffff;
+  opacity: 1;
+  text-shadow: 0 2px 10px rgba(38, 40, 26, 0.25);
+}
+
+body[data-theme="skincare"] .card,
+body[data-theme="skincare"] .inspect-drawer {
+  background: rgba(232, 234, 213, 0.90);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid #91A8EE;
+  box-shadow: 0 12px 32px rgba(38, 40, 26, 0.16);
+}
+
+body[data-theme="skincare"] .card__title,
+body[data-theme="skincare"] .card__desc,
+body[data-theme="skincare"] .card__meta,
+body[data-theme="skincare"] .inspect-drawer__summary,
+body[data-theme="skincare"] .inspect-heading,
+body[data-theme="skincare"] .ai-lines,
+body[data-theme="skincare"] .inspect-table th,
+body[data-theme="skincare"] .inspect-table td {
+  color: #26281A;
+}
+
+body[data-theme="skincare"] .drop-zone {
+  background: rgba(214, 219, 241, 0.55);
+  border: 2px dashed #91A8EE;
+  color: #26281A;
+}
+
+body[data-theme="skincare"] .drop-zone:hover,
+body[data-theme="skincare"] .drop-zone.is-dragover,
+body[data-theme="skincare"] .drop-zone.has-file {
+  background: rgba(230, 229, 147, 0.55);
+  border-color: #818250;
+}
+
+body[data-theme="skincare"] .drop-zone__icon,
+body[data-theme="skincare"] .drop-zone__title,
+body[data-theme="skincare"] .drop-zone__hint {
+  color: #26281A;
+}
+
+body[data-theme="skincare"] .ui-biz-item {
+  background: rgba(214, 219, 241, 0.65);
+  border: 1.5px solid #91A8EE;
+  color: #26281A;
+}
+
+body[data-theme="skincare"] .ui-biz-item:has(input:checked) {
+  background: #818250;
+  border-color: #818250;
+  color: #ffffff;
+}
+
+body[data-theme="skincare"] .ui-kpi-check {
+  background: rgba(214, 219, 241, 0.65);
+  border: 1.5px solid #91A8EE;
+  color: #26281A;
+}
+
+body[data-theme="skincare"] .ui-kpi-check:has(input:checked) {
+  background: #818250;
+  border-color: #818250;
+  color: #ffffff;
+}
+
+body[data-theme="skincare"] .ui-sweep-btn {
+  background: #818250;
+  color: #ffffff;
+  border: 1.5px solid #91A8EE;
+}
+
+body[data-theme="skincare"] .ui-sweep-btn::after {
+  background: #6c6d42;
+}
+
+body[data-theme="skincare"] .ui-sweep-btn span,
+body[data-theme="skincare"] .ui-sweep-btn:hover span {
+  color: #ffffff;
+}
+
+body[data-theme="skincare"] .ui-docs-btn__face {
+  background: #818250;
+  border: 1.5px solid #91A8EE;
+  color: #ffffff;
+}
+
+body[data-theme="skincare"] .ui-docs-btn__download {
+  background: #6c6d42;
+  color: #ffffff;
+}
+
+body[data-theme="skincare"] .search-circle {
+  background: #818250;
+  color: #ffffff;
+  border: 4px solid #ffffff;
+  box-shadow: 0 0 28px rgba(129, 130, 80, 0.55), 0 12px 28px rgba(38, 40, 26, 0.25);
+}
+
+body[data-theme="skincare"] .search-circle:disabled {
+  background: rgba(129, 130, 80, 0.55);
+  color: rgba(255, 255, 255, 0.85);
+  border: 4px solid rgba(255, 255, 255, 0.85);
+  opacity: 1;
+}
+
+body[data-theme="skincare"] .kpi-tab {
+  background: rgba(214, 219, 241, 0.65);
+  border: 1.5px solid #91A8EE;
+  color: #26281A;
+}
+
+body[data-theme="skincare"] .kpi-tab.is-active {
+  background: #818250;
+  border-color: #818250;
+  color: #ffffff;
+}
+
+body[data-theme="skincare"] .chart-stage,
+body[data-theme="skincare"] .ai-body {
+  background: rgba(232, 234, 213, 0.72);
+  border: 1px solid #91A8EE;
+}
+
+body[data-theme="skincare"] .inspect-table th {
+  background: rgba(145, 168, 238, 0.28);
+}
+
+body[data-theme="skincare"] .sql-block {
+  background: #26281A;
+  color: #E8EAD5;
+}
+
+body[data-theme="skincare"] .verified-badge--ok {
+  background: #818250;
+  border-color: #91A8EE;
+  color: #ffffff;
+}
+
+/* Keep floating numbers bright white, 50% opacity, behind cards */
+body[data-theme="skincare"] .ui-digit-item {
+  color: rgba(255, 255, 255, 0.50);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+}
+

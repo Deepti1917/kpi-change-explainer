@@ -1,0 +1,562 @@
+/* F4: Search charger, circular blue gradient halo, fluid lightning flow from all 4 cards,
+ * liquid fill progress, cute mini explosion burst, and dark notification toast.
+ *
+ * Adapted from Uiverse.io by Vosoone - https://uiverse.io/Vosoone/smooth-penguin-53 (MIT License)
+ */
+
+/* Fluid lightning overlay across the 2x2 card hub (glows brightly while charging) */
+.ui-trace-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.card-hub.is-charging .ui-trace-svg {
+  opacity: 1;
+}
+
+.card-hub.is-charging .card {
+  border-color: rgba(59, 130, 246, 0.55);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.16), 0 12px 34px rgba(37, 99, 235, 0.18);
+}
+
+.ui-trace-bg {
+  stroke: rgba(59, 130, 246, 0.14);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.ui-trace-glow {
+  stroke-width: 7;
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 95 420;
+  stroke-dashoffset: 515;
+  opacity: 0;
+}
+
+.card-hub.is-charging .ui-trace-glow {
+  opacity: 0.72;
+  animation: uiLightningFluid 1.05s cubic-bezier(0.35, 0, 0.65, 1) infinite;
+}
+
+.ui-trace-flow {
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 72 390;
+  stroke-dashoffset: 462;
+  opacity: 0;
+  filter: drop-shadow(0 0 6px #38bdf8) drop-shadow(0 0 12px #2563eb);
+}
+
+.ui-trace-flow--primary {
+  stroke: #e0f2fe;
+}
+
+.ui-trace-flow--soft {
+  stroke: #bae6fd;
+}
+
+.card-hub.is-charging .ui-trace-flow {
+  opacity: 1;
+  animation:
+    uiLightningFluid 0.85s cubic-bezier(0.4, 0, 0.6, 1) infinite,
+    uiLightningFlicker 0.22s steps(2, end) infinite;
+}
+
+.card-hub.is-charging .ui-trace-flow--soft {
+  animation-delay: -0.35s, 0s;
+}
+
+@keyframes uiLightningFluid {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes uiLightningFlicker {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+/* Circular blue gradient halo permanently surrounding the SEARCH button */
+.search-hub::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 210px;
+  height: 210px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(37, 99, 235, 0.62) 0%,
+    rgba(59, 130, 246, 0.44) 44%,
+    rgba(96, 165, 250, 0.22) 66%,
+    rgba(147, 197, 253, 0.08) 82%,
+    transparent 100%
+  );
+  filter: blur(10px);
+  z-index: -1;
+  pointer-events: none;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+/* Crisp blue gradient ring directly hugging the button */
+.search-hub::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 158px;
+  height: 158px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(37, 99, 235, 0.78),
+    rgba(56, 189, 248, 0.85),
+    rgba(96, 165, 250, 0.55),
+    rgba(29, 78, 216, 0.78)
+  );
+  opacity: 0.78;
+  z-index: 0;
+  pointer-events: none;
+  filter: blur(2px);
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.card-hub.is-charging .search-hub::before {
+  transform: translate(-50%, -50%) scale(1.18);
+  opacity: 1;
+}
+
+.card-hub.is-charging .search-hub::after {
+  opacity: 1;
+  animation: uiBlueHaloSpin 1.6s linear infinite;
+}
+
+@keyframes uiBlueHaloSpin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+/* Circular SEARCH charger button + liquid fill */
+.search-circle {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: transform 0.25s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.search-circle__label {
+  position: relative;
+  z-index: 3;
+}
+
+.search-circle__liquid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  z-index: 1;
+  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 55%, #1d4ed8 100%);
+  transition: height 0.38s cubic-bezier(0.25, 0.8, 0.25, 1);
+  pointer-events: none;
+}
+
+.search-circle__liquid::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: -25%;
+  width: 150%;
+  height: 16px;
+  border-radius: 45%;
+  background: rgba(186, 230, 253, 0.65);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.search-circle.is-charging .search-circle__liquid::before {
+  opacity: 1;
+  animation: uiLiquidWave 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes uiLiquidWave {
+  0% {
+    transform: translateX(-6%) rotate(-2deg);
+  }
+  100% {
+    transform: translateX(6%) rotate(2deg);
+  }
+}
+
+.search-circle:not(:disabled):hover {
+  transform: scale(1.05);
+}
+
+.search-circle.is-charging {
+  background: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.35), 0 0 36px rgba(37, 99, 235, 0.6), 0 12px 28px rgba(15, 23, 42, 0.38);
+}
+
+.search-ring {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  transform: rotate(-90deg);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.search-ring__track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.32);
+  stroke-width: 4;
+}
+
+.search-ring__fill {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 314;
+  stroke-dashoffset: 314;
+  filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.85));
+  transition: stroke-dashoffset 0.35s ease;
+}
+
+/* Cute mini explosion burst particles + shockwave rings */
+.search-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.search-burst-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  border: 4px solid #38bdf8;
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.85), inset 0 0 18px rgba(186, 230, 253, 0.7);
+  transform: translate(-50%, -50%) scale(0.85);
+  opacity: 0;
+  animation: uiBurstRing 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.search-burst-ring--outer {
+  border-width: 3px;
+  border-color: #fde68a;
+  box-shadow: 0 0 22px rgba(253, 230, 138, 0.75);
+  animation-delay: 0.08s;
+}
+
+@keyframes uiBurstRing {
+  0% {
+    transform: translate(-50%, -50%) scale(0.85);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.45);
+    opacity: 0;
+  }
+}
+
+.search-spark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--spark-size, 14px);
+  height: var(--spark-size, 14px);
+  border-radius: 50%;
+  background: var(--spark-color, #38bdf8);
+  box-shadow: 0 0 12px var(--spark-color, #38bdf8), 0 0 4px #ffffff;
+  transform: translate(-50%, -50%) scale(0.5);
+  opacity: 0;
+  animation: uiMiniBurst 0.88s cubic-bezier(0.12, 0.9, 0.25, 1) forwards;
+}
+
+.search-spark--star {
+  border-radius: 3px;
+  transform: translate(-50%, -50%) rotate(45deg) scale(0.5);
+  animation-name: uiMiniBurstStar;
+}
+
+@keyframes uiMiniBurst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 1;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0);
+    opacity: 0;
+  }
+}
+
+@keyframes uiMiniBurstStar {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.6);
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(180deg) scale(0);
+    opacity: 0;
+  }
+}
+
+.search-circle.is-complete {
+  animation: uiPopBounce 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes uiPopBounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.16); }
+  72% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+.search-circle.is-complete::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 3px solid #38bdf8;
+  box-shadow: 0 0 32px 12px rgba(59, 130, 246, 0.55);
+  animation: uiChargerHalo 0.72s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes uiChargerHalo {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+/* Dark floating notification toast */
+.dark-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 60;
+  width: min(350px, calc(100% - 32px));
+  background: #14161a;
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.dark-toast.is-open {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.dark-toast__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #272b33;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.25s ease;
+}
+
+.dark-toast.is-done .dark-toast__icon {
+  background: #2563eb;
+}
+
+.dark-toast.is-error .dark-toast__icon {
+  background: #dc2626;
+}
+
+.dark-toast__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.dark-toast__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dark-toast__title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.dark-toast__close {
+  background: transparent;
+  border: 0;
+  color: #9ca3af;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.dark-toast__close:hover {
+  color: #ffffff;
+}
+
+.dark-toast__sub {
+  margin: 3px 0 10px;
+  font-size: 0.82rem;
+  color: #9ca3af;
+}
+
+.dark-toast__bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: #2b303a;
+  overflow: hidden;
+}
+
+.dark-toast__fill {
+  height: 100%;
+  width: 0%;
+  background: #2563eb;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.dark-toast.is-error .dark-toast__fill {
+  background: #dc2626;
+}
+
+.dark-toast__pct {
+  margin: 6px 0 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: #d1d5db;
+}
+
+.dark-toast__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dark-toast__btn {
+  background: #272b33;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f3f4f6;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dark-toast__btn:hover {
+  background: #353b46;
+}
+
+.dark-toast__link {
+  background: transparent;
+  border: 0;
+  color: #9ca3af;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.dark-toast__link:hover {
+  color: #ffffff;
+}
+
+/* Hide lightning lines on single-column mobile stack */
+@media (max-width: 900px) {
+  .ui-trace-svg {
+    display: none;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .card-hub.is-charging .ui-trace-flow,
+  .card-hub.is-charging .ui-trace-glow,
+  .card-hub.is-charging .search-hub::after,
+  .search-circle.is-charging .search-circle__liquid::before,
+  .search-circle.is-complete,
+  .search-spark,
+  .search-burst-ring {
+    animation: none !important;
+  }
+
+  .card-hub.is-charging .ui-trace-flow {
+    stroke-dashoffset: 220;
+    opacity: 0.55;
+  }
+
+  .search-circle.is-complete::after {
+    animation: none !important;
+    opacity: 0;
+  }
+
+  .search-ring__fill,
+  .search-circle__liquid,
+  .dark-toast,
+  .dark-toast__fill {
+    transition: opacity 0.2s ease !important;
+  }
+}

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Why Did the Number Change?</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='uiverse.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='search-anim.css') }}" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+</head>
+<body data-theme="neutral">
+  <!-- Faint falling digits & small working sums (generated in static/app.js) -->
+  <div class="ui-digit-rain" id="digit-rain" aria-hidden="true"></div>
+  <!-- Smooth theme cursor follower (disabled on touch screens & reduce-motion) -->
+  <div class="cursor-follower" id="cursor-follower" aria-hidden="true"></div>
+
+  <main class="page">
+    <header class="page-header">
+      <h1 class="page-title">WHY DID THE NUMBER CHANGE?</h1>
+      <p class="page-subtitle">
+        Compare two periods, break the change into ranked drivers, and get a verified plain-English summary.
+      </p>
+    </header>
+
+    <!-- 2x2 card grid with circular SEARCH hub in the exact centre -->
+    <section class="card-hub" aria-label="Analysis inputs">
+      <article class="card card--tl" id="card-business">
+        <h2 class="card__title">Pick the business</h2>
+        <p class="card__desc">Choose your retail segment to tailor the KPIs, theme colours, and comparison view.</p>
+        <p class="card__meta">4 segments · D2C · Fashion · Makeup · Skincare</p>
+        <div class="card__control">
+          <div class="ui-biz-menu" role="radiogroup" aria-label="Business segment">
+            {% for b in businesses %}
+            <label class="ui-biz-item">
+              <input type="radio" name="business" value="{{ b.id }}" data-engine="{{ b.engine_name }}" />
+              <svg class="ui-biz-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                {% if b.id == 'd2c' %}
+                <rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                {% elif b.id == 'fashion' %}
+                <path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3-2 2a2 2 0 0 1-4 0z"/>
+                {% elif b.id == 'makeup' %}
+                <path d="M10 4c2.5 0 4 1.5 4 4v4h-4V4z"/><rect x="9" y="12" width="6" height="8" rx="1"/>
+                {% else %}
+                <path d="M8 4h8l-1 13H9L8 4z"/><rect x="9.5" y="17" width="5" height="3" rx="1"/>
+                {% endif %}
+              </svg>
+              <span>{{ b.label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </article>
+
+      <article class="card card--tr" id="card-upload">
+        <h2 class="card__title">Upload CSV files</h2>
+        <p class="card__desc">Add two CSV files with identical columns: your earlier period (A) and later period (B).</p>
+        <p class="card__meta" id="upload-status">No files uploaded yet</p>
+        <div class="card__control upload-stack">
+          <label class="drop-zone" id="drop-period-a">
+            <svg class="drop-zone__icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span class="drop-zone__title">Period A (earlier)</span>
+            <span class="drop-zone__hint" id="hint-period-a">Drop CSV or click to browse</span>
+            <input type="file" id="file-period-a" accept=".csv" />
+          </label>
+          <label class="drop-zone" id="drop-period-b">
+            <svg class="drop-zone__icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span class="drop-zone__title">Period B (later)</span>
+            <span class="drop-zone__hint" id="hint-period-b">Drop CSV or click to browse</span>
+            <input type="file" id="file-period-b" accept=".csv" />
+          </label>
+        </div>
+      </article>
+
+      <article class="card card--bl" id="card-kpis">
+        <h2 class="card__title">Choose KPIs</h2>
+        <p class="card__desc">Select between 5 and 8 metrics to compare across both periods and explain.</p>
+        <p class="card__meta" id="kpi-counter">0 selected · need 5–8</p>
+        <div class="card__control kpi-grid" id="kpi-list" role="group" aria-label="KPI selection">
+          <p class="kpi-placeholder">Pick a business first to load its KPIs.</p>
+        </div>
+      </article>
+
+      <article class="card card--br" id="card-sample">
+        <h2 class="card__title">Try sample data</h2>
+        <p class="card__desc">No CSVs handy? Load our ready synthetic pair (Sep vs Oct 2026) with 3 planted scenarios.</p>
+        <p class="card__meta">Synthetic · 3,375 vs 4,230 rows</p>
+        <div class="card__control sample-stack">
+          <button type="button" class="ui-sweep-btn" id="btn-sample">
+            <span>TRY SAMPLE DATA</span>
+          </button>
+          <button type="button" class="ui-docs-btn" id="btn-download-sample">
+            <span class="ui-docs-btn__face">
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+              Download Sample CSVs (.zip)
+            </span>
+            <span class="ui-docs-btn__download" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Centre circular SEARCH charger + fluid lightning paths from all 4 cards -->
+      <svg class="ui-trace-svg" viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="boltGradTL" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#93c5fd" />
+            <stop offset="50%" stop-color="#38bdf8" />
+            <stop offset="100%" stop-color="#2563eb" />
+          </linearGradient>
+          <linearGradient id="boltGradTR" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#93c5fd" />
+            <stop offset="50%" stop-color="#38bdf8" />
+            <stop offset="100%" stop-color="#2563eb" />
+          </linearGradient>
+          <linearGradient id="boltGradBL" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#93c5fd" />
+            <stop offset="50%" stop-color="#38bdf8" />
+            <stop offset="100%" stop-color="#2563eb" />
+          </linearGradient>
+          <linearGradient id="boltGradBR" x1="100%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#93c5fd" />
+            <stop offset="50%" stop-color="#38bdf8" />
+            <stop offset="100%" stop-color="#2563eb" />
+          </linearGradient>
+          <filter id="boltGlow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="3.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <!-- Top-left card fluid lightning -->
+        <path d="M185 95 Q255 100 285 130 T345 162 T400 200" class="ui-trace-bg" />
+        <path d="M185 95 Q255 100 285 130 T345 162 T400 200" class="ui-trace-glow" stroke="url(#boltGradTL)" filter="url(#boltGlow)" />
+        <path d="M185 95 L235 112 L258 98 L302 142 L328 134 L364 176 L400 200" class="ui-trace-flow ui-trace-flow--primary" />
+        <!-- Top-right card fluid lightning -->
+        <path d="M615 95 Q545 100 515 130 T455 162 T400 200" class="ui-trace-bg" />
+        <path d="M615 95 Q545 100 515 130 T455 162 T400 200" class="ui-trace-glow" stroke="url(#boltGradTR)" filter="url(#boltGlow)" />
+        <path d="M615 95 L565 112 L542 98 L498 142 L472 134 L436 176 L400 200" class="ui-trace-flow ui-trace-flow--soft" />
+        <!-- Bottom-left card fluid lightning -->
+        <path d="M185 305 Q255 300 285 270 T345 238 T400 200" class="ui-trace-bg" />
+        <path d="M185 305 Q255 300 285 270 T345 238 T400 200" class="ui-trace-glow" stroke="url(#boltGradBL)" filter="url(#boltGlow)" />
+        <path d="M185 305 L235 288 L258 302 L302 258 L328 266 L364 224 L400 200" class="ui-trace-flow ui-trace-flow--soft" />
+        <!-- Bottom-right card fluid lightning -->
+        <path d="M615 305 Q545 300 515 270 T455 238 T400 200" class="ui-trace-bg" />
+        <path d="M615 305 Q545 300 515 270 T455 238 T400 200" class="ui-trace-glow" stroke="url(#boltGradBR)" filter="url(#boltGlow)" />
+        <path d="M615 305 L565 288 L542 302 L498 258 L472 266 L436 224 L400 200" class="ui-trace-flow ui-trace-flow--primary" />
+      </svg>
+
+      <div class="search-hub">
+        <div class="search-burst" id="search-burst" aria-hidden="true"></div>
+        <button type="button" class="search-circle" id="btn-search" disabled aria-describedby="search-hint">
+          <span class="search-circle__liquid" id="search-circle-liquid" aria-hidden="true"></span>
+          <svg class="search-ring" viewBox="0 0 112 112" aria-hidden="true">
+            <circle class="search-ring__track" cx="56" cy="56" r="50" />
+            <circle class="search-ring__fill" id="search-ring-fill" cx="56" cy="56" r="50" />
+          </svg>
+          <span class="search-circle__label">SEARCH</span>
+        </button>
+      </div>
+    </section>
+
+    <p class="search-hint" id="search-hint" aria-live="polite">
+      Missing: business, 5–8 KPIs, and data (upload two CSVs or try sample data).
+    </p>
+
+    <!-- Results area: chart left, AI response right -->
+    <section class="results-section" id="results-section" aria-label="Analysis results">
+      <div class="results-grid">
+        <article class="card result-card result-card--chart">
+          <div class="result-card__head">
+            <h2 class="card__title">Plot / Diagram</h2>
+            <div class="kpi-tabs" id="chart-tabs" role="tablist" aria-label="Chart KPI selector">
+              <span class="tab-placeholder">Selected KPI tabs will appear here</span>
+            </div>
+          </div>
+          <div class="chart-stage" id="chart-stage">
+            <p class="stage-placeholder">Run <strong>SEARCH</strong> to render the Plotly waterfall or segment breakdown chart.</p>
+          </div>
+        </article>
+
+        <article class="card result-card result-card--ai">
+          <div class="result-card__head">
+            <h2 class="card__title">AI Response</h2>
+            <span class="verified-badge verified-badge--idle" id="verified-badge">Waiting for run</span>
+          </div>
+          <div class="ai-body" id="ai-body">
+            <p class="stage-placeholder">4–5 short plain-English lines explaining what changed and why will appear here, checked against Python values.</p>
+          </div>
+        </article>
+      </div>
+
+      <details class="inspect-drawer" id="inspect-drawer">
+        <summary class="inspect-drawer__summary">Inspect SQL &amp; Math</summary>
+        <div class="inspect-drawer__content" id="inspect-content">
+          <p class="stage-placeholder">SQL queries, ranked driver impacts, and rounding residual will appear here after running SEARCH.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <!-- Dark floating progress notification toast -->
+  <aside class="dark-toast" id="dark-toast" role="status" aria-live="polite" aria-atomic="true">
+    <div class="dark-toast__icon" id="toast-icon" aria-hidden="true"></div>
+    <div class="dark-toast__body">
+      <div class="dark-toast__head">
+        <p class="dark-toast__title" id="toast-title">Ready</p>
+        <button type="button" class="dark-toast__close" id="toast-close" aria-label="Close notification">&times;</button>
+      </div>
+      <p class="dark-toast__sub" id="toast-sub"></p>
+      <div class="dark-toast__bar" id="toast-bar">
+        <div class="dark-toast__fill" id="toast-fill"></div>
+      </div>
+      <p class="dark-toast__pct" id="toast-pct">0%...</p>
+      <div class="dark-toast__actions">
+        <button type="button" class="dark-toast__link" id="toast-cancel">Cancel</button>
+        <button type="button" class="dark-toast__btn" id="toast-view">View Report</button>
+      </div>
+    </div>
+  </aside>
+
+  <script id="kpi-data" type="application/json">{{ kpis_by_business | tojson }}</script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='search-anim.js') }}"></script>
+  <script src="{{ url_for('static', filename='api.js') }}"></script>
+</body>
+</html>

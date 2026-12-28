@@ -1,0 +1,281 @@
+/* Visual overhaul of scoped Uiverse.io elements (MIT credits preserved).
+ * Every class name is prefixed with .ui- so nothing collides with global styles.
+ */
+
+/* ---------------------------------------------------------------------------
+ * 1. Sweep button (recoloured to active theme) -> Try sample data
+ * From Uiverse.io by abrahamcalsin - https://uiverse.io/abrahamcalsin/sour-donkey-65
+ * MIT License, Copyright (c) abrahamcalsin (Abraham Calsin)
+ * --------------------------------------------------------------------------- */
+.ui-sweep-btn {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--pill-bg, #181a1f);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+
+.ui-sweep-btn::after {
+  content: "";
+  width: 0%;
+  height: 100%;
+  background: var(--accent, #2f3437);
+  position: absolute;
+  top: 0;
+  right: 0;
+  transition: width 0.35s ease-in-out;
+}
+
+.ui-sweep-btn:hover::after,
+.ui-sweep-btn:focus-visible::after {
+  right: auto;
+  left: 0;
+  width: 100%;
+}
+
+.ui-sweep-btn span {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 15px 22px;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: color 0.3s ease-in-out;
+}
+
+.ui-sweep-btn:hover span,
+.ui-sweep-btn:focus-visible span {
+  color: var(--accent-text, #ffffff);
+  animation: uiSweepScale 0.3s ease-in-out;
+}
+
+@keyframes uiSweepScale {
+  0% { transform: scale(1); }
+  50% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. Docs download button -> Download sample CSVs (.zip)
+ * From Uiverse.io by barisdogansutcu - https://uiverse.io/barisdogansutcu/little-penguin-13
+ * MIT License, Copyright (c) barisdogansutcu (Barış Doğan Sütçü)
+ * Adapted: added isolation: isolate so the slide-down tab stays visible above frosted cards.
+ * --------------------------------------------------------------------------- */
+.ui-docs-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  justify-content: center;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text, #1b1d1c);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 999px;
+  margin-bottom: 18px;
+}
+
+.ui-docs-btn__face {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(27, 29, 28, 0.16);
+  transition: box-shadow 0.35s ease, border-color 0.25s ease;
+}
+
+.ui-docs-btn:hover .ui-docs-btn__face {
+  border-color: var(--accent, #181a1f);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+.ui-docs-btn__download {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 88%;
+  margin: 0 auto;
+  border-radius: 999px;
+  transform: translateY(0%);
+  background-color: #16a34a;
+  color: #ffffff;
+  transition: transform 0.4s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.ui-docs-btn:hover .ui-docs-btn__download,
+.ui-docs-btn:focus-visible .ui-docs-btn__download {
+  transform: translateY(68%);
+}
+
+.ui-docs-btn:hover .ui-docs-btn__download svg polyline,
+.ui-docs-btn:hover .ui-docs-btn__download svg line {
+  animation: uiDocsBounce 0.9s infinite;
+}
+
+@keyframes uiDocsBounce {
+  0%, 100% { transform: translateY(0%); }
+  50% { transform: translateY(-12%); }
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. KPI pill chips (real <input type="checkbox"> underneath + subtle glitch hover)
+ * From Uiverse.io by pharmacist-sabot - https://uiverse.io/pharmacist-sabot/great-falcon-83
+ * MIT License, Copyright (c) pharmacist-sabot (Suradet P150)
+ * --------------------------------------------------------------------------- */
+.ui-kpi-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(27, 29, 28, 0.16);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--text, #1b1d1c);
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.ui-kpi-check:hover {
+  border-color: var(--accent, #181a1f);
+  transform: translateY(-1px);
+}
+
+.ui-kpi-check input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.ui-kpi-check:has(input:checked) {
+  background: var(--accent, #181a1f);
+  border-color: var(--accent, #181a1f);
+  color: var(--accent-text, #ffffff);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.ui-kpi-check:has(input:focus-visible) {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.ui-kpi-check__label {
+  position: relative;
+}
+
+.ui-kpi-check:hover .ui-kpi-check__label {
+  animation: uiKpiTextShift 0.22s ease;
+}
+
+@keyframes uiKpiTextShift {
+  0% { transform: translateX(0); }
+  35% { transform: translateX(-1.5px); }
+  70% { transform: translateX(1.5px); }
+  100% { transform: translateX(0); }
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. Four light rounded business tiles with icons (rebuilt with real <input type="radio">)
+ * From Uiverse.io by FH638 - https://uiverse.io/FH638/fuzzy-cow-8
+ * MIT License, Copyright (c) HetPatel69 (Het), FH638
+ * Adapted: light frosted tiles; selected tile fills with var(--accent).
+ * --------------------------------------------------------------------------- */
+.ui-biz-menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ui-biz-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid rgba(27, 29, 28, 0.12);
+  color: var(--text, #1b1d1c);
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+}
+
+.ui-biz-item input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.ui-biz-item__icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.ui-biz-item:hover {
+  border-color: var(--accent, #181a1f);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(24, 26, 31, 0.08);
+}
+
+.ui-biz-item:has(input:checked) {
+  background: var(--accent, #181a1f);
+  border-color: var(--accent, #181a1f);
+  color: var(--accent-text, #ffffff);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.ui-biz-item:has(input:focus-visible) {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .ui-biz-menu {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-sweep-btn::after,
+  .ui-docs-btn__download,
+  .ui-kpi-check,
+  .ui-biz-item {
+    transition: none !important;
+  }
+  .ui-sweep-btn:hover span,
+  .ui-docs-btn:hover .ui-docs-btn__download svg polyline,
+  .ui-docs-btn:hover .ui-docs-btn__download svg line,
+  .ui-kpi-check:hover .ui-kpi-check__label {
+    animation: none !important;
+  }
+}
